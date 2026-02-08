@@ -1,8 +1,11 @@
-#include <dirent.h>
-#include <dlfcn.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifndef _WIN32
+#include <dirent.h>
+#include <dlfcn.h>
+#endif
 
 #include "cmark.h"
 #include "registry.h"
@@ -10,6 +13,8 @@
 
 
 static cmark_llist *syntax_extensions = NULL;
+
+#ifndef _WIN32
 static cmark_llist *plugin_handles = NULL;
 
 static cmark_plugin *scan_file(char* filename) {
@@ -95,16 +100,21 @@ static void scan_path(char *path) {
 
  closedir(dir);
 }
+#endif /* !_WIN32 */
 
 void cmark_discover_plugins(void) {
   cmark_release_plugins();
+#ifndef _WIN32
   scan_path(EXTENSION_DIR);
+#endif
 }
 
+#ifndef _WIN32
 static void
 release_plugin_handle(void *libhandle) {
   dlclose(libhandle);
 }
+#endif
 
 void cmark_release_plugins(void) {
   if (syntax_extensions) {
@@ -113,8 +123,10 @@ void cmark_release_plugins(void) {
     syntax_extensions = NULL;
   }
 
+#ifndef _WIN32
   cmark_llist_free_full(plugin_handles, release_plugin_handle);
   plugin_handles = NULL;
+#endif
 }
 
 cmark_llist *cmark_list_syntax_extensions(void) {
